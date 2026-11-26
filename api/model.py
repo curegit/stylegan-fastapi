@@ -45,9 +45,11 @@ class GeneratorModel:
         self.mean_ws = [generator.calculate_mean_w(categories=[c]) for c in range(self.generator.categories)]
         self.examples = [self.generate_encoded()[2] for _ in range(5)]
 
+    @torch.inference_mode()
     def generate_latent(self, *, mean: ndarray | None = None, sd: float = 1.0) -> torch.Tensor:
         return self.generator.generate_latents(1, center=None if mean is None else self.wrap_tensor(mean), sd=sd)
 
+    @torch.inference_mode()
     def generate_condition(self, *, category: int | None) -> tuple[torch.Tensor, str, int] | tuple[None, None, int]:
         if self.generator.conditional:
             k, c = self.generator.generate_conditions(1, categories=(None if category is None else [category]))
@@ -95,6 +97,7 @@ class GeneratorModel:
     def encode_image(self, image: Image) -> Base64:
         return to_jpeg_base64(image) if self.lossy else to_png_base64(image)
 
+    @torch.inference_mode()
     def wrap_tensor(self, x: ndarray) -> torch.Tensor:
         return torch.as_tensor(x, device=self.device, dtype=next(self.generator.parameters()).dtype)
 

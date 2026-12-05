@@ -169,15 +169,15 @@ workers = 3
 raw_env = ["STYLEGAN_TOML=myconfig.toml"]
 ```
 
-### Using CUDA/PyTorch with Gunicorn
+### Using CUDA with Gunicorn
 
-There are certain limitations when using CUDA/PyTorch.
+There are certain limitations when using CUDA.
 
 CUDA has a restriction that prevents processes from being forked after CUDA has been initialized.
 To address this, override `preload_app = False` in Gunicorn settings so that CUDA is initialized in each forked process after Gunicorn creates child processes.
 Note that this approach will consume more RAM/VRAM.
 
-If RAM/VRAM usage is a concern, it may be advisable to use Uvicorn alone even in production environments.
+If RAM/VRAM usage is a concern, it may be advisable to use Uvicorn in the single process mode even in production environments.
 
 ## Service Configuration Example
 
@@ -195,7 +195,7 @@ Type=notify
 User=spam
 Group=spam
 WorkingDirectory=/home/spam/stylegan
-ExecStart=/usr/local/bin/python3.12 -m gunicorn -c gunicorn.conf.py \
+ExecStart=/usr/local/bin/python3.14 -m gunicorn -c gunicorn.conf.py \
                                                 --log-level info \
                                                 --log-file /var/log/stylegan/system.log \
                                                 --access-logfile /var/log/stylegan/access.log \

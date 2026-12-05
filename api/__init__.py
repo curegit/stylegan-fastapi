@@ -19,6 +19,12 @@ if config.server.logger is None:
 # Create the runtime directory
 utils.mkdirp(config.server.tmp_dir)
 
+# Limit to 1 thread for each request
+import torch
+
+torch.set_num_threads(1)
+torch.set_num_interop_threads(1)
+
 # Load all generator models in use
 from api import model
 

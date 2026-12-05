@@ -1,3 +1,2 @@
-gunicorn >= 23.0
-uvicorn-worker
+gunicorn[fast] >= 27
 -r ../requirements.txt

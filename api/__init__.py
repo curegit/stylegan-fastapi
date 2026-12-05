@@ -1,26 +1,20 @@
+import sys
+import logging
 from api import env
 from api import conf
 from api import utils
 
 # Add the StyleGAN core to the Python module path
-import sys
-
 sys.path.insert(0, str(utils.file_rel_path("../core", strict=True)))
-del sys
 
 # Read configuration and define at top level
 config: conf.Config = conf.load_config(env.toml_path)
 
 # Create a logger
-import sys
-import logging
-
 logger: logging.Logger = logging.getLogger(__name__) if config.server.logger is None else logging.getLogger(config.server.logger).getChild(__name__)
 if config.server.logger is None:
     logger.addHandler(logging.StreamHandler(sys.stderr))
     logger.setLevel(logging.INFO)
-del logging
-del sys
 
 # Create the runtime directory
 utils.mkdirp(config.server.tmp_dir)

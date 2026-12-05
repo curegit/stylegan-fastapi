@@ -12,10 +12,8 @@ from api.image import to_png_base64, to_jpeg_base64, png_mime_type, jpeg_mime_ty
 from api.schemas import Model
 from api.types import Base64
 
-type Device = torch.device
 
-
-def get_device(gpu: bool | int | None = None) -> Device:
+def get_device(gpu: bool | int | None = None) -> torch.device:
     gpu = config.server.gpu if gpu is None else gpu
     match gpu:
         case True:
@@ -32,7 +30,7 @@ def get_device(gpu: bool | int | None = None) -> Device:
 class GeneratorModel:
 
     @torch.inference_mode()
-    def __init__(self, generator: Generator, id: str, name: str, description: str, *, lossy: bool = False, device: Device = torch.device("cpu")) -> None:
+    def __init__(self, generator: Generator, id: str, name: str, description: str, *, lossy: bool = False, device: torch.device = torch.device("cpu")) -> None:
         self.generator = generator
         self.id = id
         self.name = name

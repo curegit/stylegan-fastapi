@@ -1,9 +1,10 @@
 # StyleGAN FastAPI
 
-Simplified Web REST API of the StyleGAN using FastAPI
+A simple REST API for StyleGAN models, built with FastAPI
 
-This is a web backend application to make the generator models trained by [Precure StyleGAN (PyTorch)](https://github.com/curegit/precure-stylegan-torch) available on the web in a simplified way.
-[StyleGAN Vue](https://github.com/curegit/stylegan-vue) is a sample implementation of its frontend client and is [deployed here](https://stylegan.mermaid.blue/) connected to [a demo API backend](https://stylegan.mermaid.blue/api/docs) with some models for immediate trial.
+This backend serves generator models trained with [Precure StyleGAN (PyTorch)](https://github.com/curegit/precure-stylegan-torch).
+[StyleGAN Vue](https://github.com/curegit/stylegan-vue) is a sample frontend, which is [deployed here](https://stylegan.mermaid.blue/).
+You can try the [demo API](https://stylegan.mermaid.blue/api/docs) directly in Swagger UI.
 
 [Sample Docker configurations](https://github.com/curegit/stylegan-web) for deploying StyleGAN models and the web-based user interface are also available.
 
@@ -23,7 +24,8 @@ git submodule update --init --recursive
 python3 -m pip install -r requirements.txt
 ```
 
-While Uvicorn or Gunicorn is the recommended as ASGI middleware, other alternatives such as Hypercorn may also work.
+Uvicorn and Gunicorn are the recommended ASGI servers; other servers such as Hypercorn may also work.
+To use Gunicorn, install its dependencies with `python3 -m pip install -r guni/requirements.txt`.
 
 In a production environment, it is common to use pre-fork process replication with Gunicorn.
 
@@ -79,7 +81,9 @@ python3 -m uvicorn main:app
 The configuration file follows the standard TOML format.
 A complete raw schema definition and its default values can be found in the `api/conf.py` Python file.
 
-All properties are optional except the `file` field in `ModelConfig` to specify model files, and you must specify at least one model.
+The `[models]` table is required.
+It can be empty, but you must configure at least one model to generate images.
+Each model entry requires a `file` field.
 
 #### General Settings (Root)
 
@@ -98,7 +102,7 @@ All properties are optional except the `file` field in `ModelConfig` to specify 
 
 | Key       | Type                        | Description                                                                                                              |
 | --------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `gpu`     | boolean or int              | A boolean indicating whether GPU is enabled or an integer value specifying which GPU device is being used.               |
+| `gpu`     | boolean or int              | `false` or `-1` selects the CPU; `true` selects CUDA device 0. A nonnegative integer selects a CUDA device by index.    |
 | `logger`  | string                      | The name of the parent logger from which this application's logger is derived.                                           |
 | `tmp_dir` | string                      | The path to the temporary directory where the runtime files are located. Volatile locations such as `tmpfs` are allowed. |
 | `http`    | [HTTPConfig](#httpconfig)   | HTTP configuration settings.                                                                                             |
@@ -106,11 +110,11 @@ All properties are optional except the `file` field in `ModelConfig` to specify 
 
 #### HTTPConfig
 
-| Key                 | Type                      | Description                                                                                                                                                                                                                                                                                                                    |
-| ------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `forwarded`         | boolean                   | Indicates whether reverse proxy servers are involved in the path of the requests. The default is `false`. You can leave this `false` if your middleware such as Uvicorn is configured to fill in real remote address info.                                                                                                     |
-| `forwarded_headers` | [string]                  | A list of headers to check for the original client address, such as "Forwarded" or "X-Forwarded-For", which can be multiple and is left in order. This is used for identifying clients when `forwarded` is true. Regardless of the header type, the entire string equivalence of the header value is used to identify clients. |
-| `cors`              | [CORSConfig](#corsconfig) | Cross-Origin Resource Sharing (CORS) configuration settings.                                                                                                                                                                                                                                                                   |
+| Key                 | Type                      | Description                                                                                                              |
+| ------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `forwarded`         | boolean                   | Use proxy headers to identify clients. The default (`false`) uses the client address supplied by the ASGI server.        |
+| `forwarded_headers` | [string]                  | When `forwarded` is `true`, the first nonempty header in this list is hashed in full; individual addresses are not parsed. |
+| `cors`              | [CORSConfig](#corsconfig) | Cross-Origin Resource Sharing (CORS) configuration settings.                                                             |
 
 #### CORSConfig
 
@@ -135,7 +139,7 @@ Starting a worker initializes only the enabled limiters and preserves existing l
 
 | Key       | Type    | Description                                                                                                           |
 | --------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
-| `enabled` | boolean | Whether the signalling block for CPU-bound requests (delaying simultaneous requests from the same client) is enabled. |
+| `enabled` | boolean | Whether to delay simultaneous compute requests from the same client. Requires Unix file locking; leave disabled on Windows. |
 | `timeout` | float   | The timeout duration in seconds for the signalling block.                                                             |
 | `poll`    | float   | The polling interval in seconds for the signalling block.                                                             |
 
@@ -144,8 +148,8 @@ Starting a worker initializes only the enabled limiters and preserves existing l
 | Key               | Type    | Description                                                      |
 | ----------------- | ------- | ---------------------------------------------------------------- |
 | `enabled`         | boolean | Whether the concurrency limit for CPU-bound requests is enabled. |
-| `max_concurrency` | int     | The maximum number of concurrent requests.                       |
-| `max_queue`       | int     | The maximum number of requests in the queue.                     |
+| `max_concurrency` | int     | Target number of concurrent compute requests (not a strict cap). |
+| `max_queue`       | int     | Target limit on the number of waiting compute requests.          |
 | `timeout`         | float   | The timeout duration in seconds for the concurrency limit.       |
 | `poll`            | float   | The polling interval in seconds for the concurrency limit.       |
 
@@ -155,7 +159,7 @@ Starting a worker initializes only the enabled limiters and preserves existing l
 | ------------- | ------- | ----------------------------------------------------------------------------------- |
 | `enabled`     | boolean | A boolean value indicating whether rate limiting for CPU-bound requests is enabled. |
 | `window`      | float   | The time window for rate limiting in seconds.                                       |
-| `max_request` | int     | The maximum number of requests allowed in the time window.                          |
+| `max_request` | int     | The per-client request limit for each time window.                                  |
 
 #### ModelConfig
 
@@ -166,13 +170,13 @@ Starting a worker initializes only the enabled limiters and preserves existing l
 | `name`        | string         | A display name of the model.                                                                                                                                       |
 | `description` | string         | A short description of the model.                                                                                                                                  |
 | `lossy`       | boolean        | Whether lossy compression is used. This overrides the `lossy` in the [General Settings](#general-settings-root).                                                   |
-| `gpu`         | boolean or int | A boolean indicating whether GPU is enabled or an integer value specifying which GPU device is being used. This overrides the [ServerConfig](#serverconfig) `gpu`. |
+| `gpu`         | boolean or int | Overrides the [server `gpu` setting](#serverconfig) for this model.                                                                                                |
 
 ## Gunicorn Tips
 
 ### Merge Application Log into Gunicorn Log
 
-To merge the application log into the Gunicorn log, set `logger = "gunicorn.error"` in the StyleGAN FastAPI TOML configuration file.
+To merge the application log into the Gunicorn log, set `logger = "gunicorn.error"` under `[server]` in the TOML configuration file.
 
 ### Derive Gunicorn Settings from `guni/conf.py`
 
@@ -188,10 +192,8 @@ raw_env = ["STYLEGAN_TOML=myconfig.toml"]
 
 ### Using CUDA with Gunicorn
 
-There are certain limitations when using CUDA.
-
-CUDA has a restriction that prevents processes from being forked after CUDA has been initialized.
-To address this, override `preload_app = False` in Gunicorn settings so that CUDA is initialized in each forked process after Gunicorn creates child processes.
+CUDA cannot be reinitialized in a forked worker if the parent process has already initialized it.
+Set `preload_app = False` in the Gunicorn configuration so that each worker initializes CUDA after the fork.
 Note that this approach will consume more RAM/VRAM.
 
 If RAM/VRAM usage is a concern, it may be advisable to use Uvicorn in the single process mode even in production environments.
@@ -230,7 +232,7 @@ Restart=always
 WantedBy=multi-user.target
 ```
 
-If the volatile `/run` location is available via `RuntimeDirectory`, it is recommended to set as `tmp_dir = "/run/stylegan"` in the StyleGAN FastAPI TOML for improved disk IO performance.
+To use the runtime directory created by this service, set `tmp_dir = "/run/stylegan"` under `[server]` in the TOML configuration file.
 
 #### `stylegan.socket`
 

@@ -2,6 +2,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from api import config, logger
+from api.limit import initialize_limiters
 from api.operations import routers
 
 
@@ -17,6 +18,9 @@ class StyleGANFastAPI(FastAPI):
             redoc_url=("/redoc" if config.redoc else None),
             **kwargs,
         )
+
+        # Initialize limiters
+        initialize_limiters()
 
         # Include sectioned subrouters
         for router in routers:

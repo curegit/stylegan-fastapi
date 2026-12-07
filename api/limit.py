@@ -1,5 +1,4 @@
 import os
-import os.path
 import math
 import time
 import glob
@@ -8,6 +7,7 @@ import sqlite3
 import aiosqlite
 import filelock
 from pathlib import Path
+from contextlib import closing
 from itertools import chain
 from api import config, logger
 from api.exceptions.client import BlockTimeoutException, RateLimitException
@@ -35,8 +35,6 @@ class SpeedLimit:
 class SignallingBlock:
 
     dir_path: Path = resolve_path(config.server.tmp_dir).joinpath("block")
-
-    mkdirp(dir_path, recreate=True)
 
     def __init__(self, id: str, timeout: float = config.server.limit.block.timeout) -> None:
         self.id = id
@@ -68,9 +66,6 @@ class ConcurrencyLimiter:
     lock_dir_path: Path = resolve_path(config.server.tmp_dir).joinpath("lock")
 
     queue_dir_path: Path = resolve_path(config.server.tmp_dir).joinpath("queue")
-
-    mkdirp(lock_dir_path, recreate=True)
-    mkdirp(queue_dir_path, recreate=True)
 
     def __init__(self, timeout: float = config.server.limit.concurrency.timeout) -> None:
         self.timeout = timeout
@@ -139,15 +134,16 @@ class ConcurrencyLimiter:
     # Failsafe to avoid deadlocks due to process crashes
     @classmethod
     def clean(cls) -> None:
-        now = time.monotonic()
         runs = [(cls.lock_dir_path.joinpath(f), int(Path(f).stem)) for f in glob.glob("*.lock", root_dir=cls.lock_dir_path)]
         waits = [(cls.queue_dir_path.joinpath(f), int(Path(f).stem)) for f in glob.glob("*.lock", root_dir=cls.queue_dir_path)]
+        now_ns = time.monotonic_ns()
+        # This threshold is heuristic.
+        dt_threshold = 3 * config.server.limit.concurrency.timeout + 10 * config.server.limit.concurrency.poll
         for filepath, time_ns in chain(runs, waits):
             try:
-                dt = now - (time_ns / 10**9)
-                # This threshold is heuristic
-                dt_threshold = 3 * config.server.limit.concurrency.timeout + 10 * config.server.limit.concurrency.poll
-                if dt > dt_threshold:
+                dt = (now_ns - time_ns) / 10**9
+                # A marker from before a system reboot can appear to be from the future.
+                if dt < 0 or dt > dt_threshold:
                     logger.warning("Deadlock detected")
                     os.remove(filepath)
             except Exception:
@@ -164,14 +160,6 @@ class RateLimiter:
     dir_path: Path = resolve_path(config.server.tmp_dir)
 
     db_path: Path = dir_path.joinpath("client.sqlite3")
-
-    # Initialize the client database
-    if os.path.lexists(db_path):
-        os.remove(db_path)
-    with sqlite3.connect(db_path, isolation_level="EXCLUSIVE") as connection:
-        connection.execute("CREATE TABLE request(id TEXT NOT NULL PRIMARY KEY, time REAL NOT NULL, count INTEGER NOT NULL DEFAULT 0, CHECK(time >= 0.0 AND count >= 0))")
-        connection.commit()
-    del connection
 
     def __init__(self, id: str) -> None:
         self.id = id
@@ -211,3 +199,16 @@ class RateLimiter:
                 raise
             else:
                 await connection.commit()
+
+
+def initialize_limiters() -> None:
+    # Each worker may run this independently. Never reset shared state here.
+    limits = config.server.limit
+    if limits.block.enabled:
+        mkdirp(SignallingBlock.dir_path)
+    if limits.concurrency.enabled:
+        mkdirp(ConcurrencyLimiter.lock_dir_path)
+        mkdirp(ConcurrencyLimiter.queue_dir_path)
+    if limits.rate.enabled:
+        with closing(sqlite3.connect(RateLimiter.db_path, autocommit=True)) as connection:
+            connection.execute("CREATE TABLE IF NOT EXISTS request(id TEXT NOT NULL PRIMARY KEY, time REAL NOT NULL, count INTEGER NOT NULL DEFAULT 0, CHECK(time >= 0.0 AND count >= 0))")

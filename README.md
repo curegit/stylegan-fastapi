@@ -3,7 +3,7 @@
 Simplified Web REST API of the StyleGAN using FastAPI
 
 This is a web backend application to make the generator models trained by [Precure StyleGAN (PyTorch)](https://github.com/curegit/precure-stylegan-torch) available on the web in a simplified way.
-[StyleGAN Vue](https://github.com/curegit/stylegan-vue) is a sample implementation of its frontend client and is [deployed here](https://stylegan.mermaid.blue/) connected to [a demo API backend](https://stylegan.mermaid.blue/api/) with some models for immediate trial.
+[StyleGAN Vue](https://github.com/curegit/stylegan-vue) is a sample implementation of its frontend client and is [deployed here](https://stylegan.mermaid.blue/) connected to [a demo API backend](https://stylegan.mermaid.blue/api/docs) with some models for immediate trial.
 
 [Sample Docker configurations](https://github.com/curegit/stylegan-web) for deploying StyleGAN models and the web-based user interface are also available.
 
@@ -13,18 +13,19 @@ Refer to the [Swagger](https://stylegan.mermaid.blue/api/docs) or [ReDoc](https:
 
 ## Application Requirements
 
-To run this application, you need a Unix-like system with Python >= 3.14 installed.
+Python >= 3.14 is required.
 
 The `core/` Git submodule provides the PyTorch implementation.
 Initialize it before installing `requirements.txt`, which includes `core/requirements.txt` and only requires the inference dependencies:
 
 ```sh
 git submodule update --init --recursive
-pip3 install -r requirements.txt
+python3 -m pip install -r requirements.txt
 ```
 
-While Uvicorn is the recommended as ASGI middleware, other alternatives such as Hypercorn may also work.
-However, in a production environment, it is common to use process replication with a combination of Gunicorn and Uvicorn.
+While Uvicorn or Gunicorn is the recommended as ASGI middleware, other alternatives such as Hypercorn may also work.
+
+In a production environment, it is common to use pre-fork process replication with Gunicorn.
 
 ## Quick Start: Running the default server
 
@@ -34,7 +35,7 @@ You can quickly try it out as follows:
 ```sh
 git clone --recursive https://github.com/curegit/stylegan-fastapi.git
 cd stylegan-fastapi
-pip3 install -r requirements.txt
+python3 -m pip install -r requirements.txt
 python3 -m uvicorn main:app
 ```
 
@@ -44,7 +45,9 @@ To start with only the small MNIST model:
 STYLEGAN_TOML=default/config.min.toml python3 -m uvicorn main:app
 ```
 
-Please note that this setup is intended for trial or debugging purposes only and is not suitable for production use as it does not support process replication.
+The commands above are intended for trials and debugging and use a single Uvicorn worker by default.
+The generation endpoint offloads computation from the event loop to a thread pool via `asyncio.to_thread()`.
+So, with free-threaded Python running with the GIL disabled, even a single Uvicorn worker can process multiple generation requests in parallel, subject to any configured concurrency limits.
 
 ## Application Configuration
 
@@ -57,7 +60,7 @@ Note that the `STYLEGAN_TOML` environment variable must be set before importing 
 
 ```sh
 export STYLEGAN_TOML="./custom_config.toml"
-uvicorn main:app
+python3 -m uvicorn main:app
 ```
 
 ### Configuration TOML Specifications

@@ -102,7 +102,7 @@ Each model entry requires a `file` field.
 
 | Key       | Type                        | Description                                                                                                              |
 | --------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `gpu`     | boolean or int              | `false` or `-1` selects the CPU; `true` selects CUDA device 0. A nonnegative integer selects a CUDA device by index.    |
+| `gpu`     | boolean or int              | `false` or `-1` selects the CPU; `true` selects CUDA device 0. A nonnegative integer selects a CUDA device by index.     |
 | `logger`  | string                      | The name of the parent logger from which this application's logger is derived.                                           |
 | `tmp_dir` | string                      | The path to the temporary directory where the runtime files are located. Volatile locations such as `tmpfs` are allowed. |
 | `http`    | [HTTPConfig](#httpconfig)   | HTTP configuration settings.                                                                                             |
@@ -110,11 +110,11 @@ Each model entry requires a `file` field.
 
 #### HTTPConfig
 
-| Key                 | Type                      | Description                                                                                                              |
-| ------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `forwarded`         | boolean                   | Use proxy headers to identify clients. The default (`false`) uses the client address supplied by the ASGI server.        |
+| Key                 | Type                      | Description                                                                                                                |
+| ------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `forwarded`         | boolean                   | Use proxy headers to identify clients. The default (`false`) uses the client address supplied by the ASGI server.          |
 | `forwarded_headers` | [string]                  | When `forwarded` is `true`, the first nonempty header in this list is hashed in full; individual addresses are not parsed. |
-| `cors`              | [CORSConfig](#corsconfig) | Cross-Origin Resource Sharing (CORS) configuration settings.                                                             |
+| `cors`              | [CORSConfig](#corsconfig) | Cross-Origin Resource Sharing (CORS) configuration settings.                                                               |
 
 #### CORSConfig
 
@@ -137,11 +137,11 @@ Starting a worker initializes only the enabled limiters and preserves existing l
 
 #### SignallingBlockConfig
 
-| Key       | Type    | Description                                                                                                           |
-| --------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| Key       | Type    | Description                                                                                                                 |
+| --------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `enabled` | boolean | Whether to delay simultaneous compute requests from the same client. Requires Unix file locking; leave disabled on Windows. |
-| `timeout` | float   | The timeout duration in seconds for the signalling block.                                                             |
-| `poll`    | float   | The polling interval in seconds for the signalling block.                                                             |
+| `timeout` | float   | The timeout duration in seconds for the signalling block.                                                                   |
+| `poll`    | float   | The polling interval in seconds for the signalling block.                                                                   |
 
 #### ConcurrencyLimitConfig
 
@@ -163,14 +163,14 @@ Starting a worker initializes only the enabled limiters and preserves existing l
 
 #### ModelConfig
 
-| Key           | Type           | Description                                                                                                                                                        |
-| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `file`        | string         | The path to a standalone PyTorch Generator checkpoint (`.pt`).                                                                                                     |
-| `relative`    | boolean        | Indicates whether the model file path is relative to this TOML file rather than the working directory. The default value is `false`.                               |
-| `name`        | string         | A display name of the model.                                                                                                                                       |
-| `description` | string         | A short description of the model.                                                                                                                                  |
-| `lossy`       | boolean        | Whether lossy compression is used. This overrides the `lossy` in the [General Settings](#general-settings-root).                                                   |
-| `gpu`         | boolean or int | Overrides the [server `gpu` setting](#serverconfig) for this model.                                                                                                |
+| Key           | Type           | Description                                                                                                                          |
+| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `file`        | string         | The path to a standalone PyTorch Generator checkpoint (`.pt`).                                                                       |
+| `relative`    | boolean        | Indicates whether the model file path is relative to this TOML file rather than the working directory. The default value is `false`. |
+| `name`        | string         | A display name of the model.                                                                                                         |
+| `description` | string         | A short description of the model.                                                                                                    |
+| `lossy`       | boolean        | Whether lossy compression is used. This overrides the `lossy` in the [General Settings](#general-settings-root).                     |
+| `gpu`         | boolean or int | Overrides the [server `gpu` setting](#serverconfig) for this model.                                                                  |
 
 ## Gunicorn Tips
 

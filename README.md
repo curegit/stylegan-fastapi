@@ -49,6 +49,17 @@ The commands above are intended for trials and debugging and use a single Uvicor
 The generation endpoint offloads computation from the event loop to a thread pool via `asyncio.to_thread()`.
 So, with free-threaded Python running with the GIL disabled, even a single Uvicorn worker can process multiple generation requests in parallel, subject to any configured concurrency limits.
 
+## Production Deployment
+
+Choose an ASGI server and worker configuration based on your platform, memory budget, and concurrency needs.
+Gunicorn requires a Unix-like environment and does not run natively on Windows.
+
+| Setup                                | Parallelism                      | Model memory                                                                     | Deployment trade-off                                                                              |
+| ------------------------------------ | -------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Gunicorn ASGI                        | Pre-fork workers                 | Preloading can share CPU weights via copy-on-write; CUDA uses a copy per worker. | Built-in worker supervision; set `preload_app = False` for CUDA.                                  |
+| Uvicorn multi-worker (`--workers N`) | Spawned workers                  | One model copy per worker.                                                       | Built-in worker supervision; size the worker count to available RAM/VRAM.                         |
+| Uvicorn single worker (GIL disabled) | Inference threads in one process | One shared model copy, with separate working memory per request.                 | Requires free-threaded-compatible dependencies and an external supervisor for automatic restarts. |
+
 ## Application Configuration
 
 StyleGAN FastAPI can be customized by using a configuration file.
@@ -117,6 +128,9 @@ All properties are optional except the `file` field in `ModelConfig` to specify 
 | `concurrency` | [ConcurrencyLimitConfig](#concurrencylimitconfig) | A block of settings for the concurrency limit.          |
 | `rate`        | [RateLimitConfig](#ratelimitconfig)               | A block of settings for rate limiting.                  |
 
+Workers that use the same `server.tmp_dir` share limiter state.
+Starting a worker initializes only the enabled limiters and preserves existing lock files and rate-limit counters.
+
 #### SignallingBlockConfig
 
 | Key       | Type    | Description                                                                                                           |
@@ -147,7 +161,7 @@ All properties are optional except the `file` field in `ModelConfig` to specify 
 
 | Key           | Type           | Description                                                                                                                                                        |
 | ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `file`        | string         | The path to a standalone PyTorch Generator checkpoint (`.pt`).                                                                                                      |
+| `file`        | string         | The path to a standalone PyTorch Generator checkpoint (`.pt`).                                                                                                     |
 | `relative`    | boolean        | Indicates whether the model file path is relative to this TOML file rather than the working directory. The default value is `false`.                               |
 | `name`        | string         | A display name of the model.                                                                                                                                       |
 | `description` | string         | A short description of the model.                                                                                                                                  |

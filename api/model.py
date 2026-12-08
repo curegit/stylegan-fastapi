@@ -9,7 +9,7 @@ from utilities.image import to_pil_image
 from api import config, logger
 from api.array import to_npy_base64
 from api.image import to_png_base64, to_jpeg_base64, png_mime_type, jpeg_mime_type
-from api.schemas import Model
+from api.schemas import Model, ModelImageExample
 from api.types import Base64
 
 
@@ -41,7 +41,7 @@ class GeneratorModel:
         self.device = device
         logger.info(f"Calculating the mean W for '{name}' ...")
         self.mean_ws = [generator.calculate_mean_w(categories=[c]) for c in range(self.generator.categories)]
-        self.examples = [self.generate_encoded()[2] for _ in range(5)]
+        self.examples = [(lambda z, w, y, l: ModelImageExample(latent=z, style=w, data=y, label=l))(*self.generate_encoded()) for _ in range(3)]
 
     @torch.inference_mode()
     def generate_latent(self, *, mean: ndarray | None = None, sd: float = 1.0) -> torch.Tensor:
@@ -131,7 +131,7 @@ class GeneratorModel:
             height=self.height,
             lossy=self.lossy,
             mimeType=self.image_type,
-            example=choice(self.examples),
+            samples=self.examples,
         )
 
     @staticmethod

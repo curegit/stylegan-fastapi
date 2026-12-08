@@ -104,6 +104,10 @@ class GeneratorModel:
         return jpeg_mime_type if self.lossy else png_mime_type
 
     @property
+    def max_styles(self) -> int:
+        return self.generator.levels
+
+    @property
     def width(self) -> int:
         return self.generator.width
 
@@ -127,6 +131,7 @@ class GeneratorModel:
             description=self.description,
             conditional=self.conditional,
             labels=self.labels,
+            maxStyles=self.max_styles,
             width=self.width,
             height=self.height,
             lossy=self.lossy,

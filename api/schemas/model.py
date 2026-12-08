@@ -16,6 +16,7 @@ class Model(BaseModel):
     description: str
     conditional: bool = Field(examples=[True])
     labels: list[str] | None = Field(min_length=1, examples=[["Cat", "Dog", "Unicorn"]])
+    maxStyles: int = Field(examples=[7])
     width: int = Field(ge=1, examples=[256])
     height: int = Field(ge=1, examples=[256])
     lossy: bool = Field(examples=[False])

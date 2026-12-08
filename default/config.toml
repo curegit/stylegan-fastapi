@@ -1,6 +1,6 @@
 title = "StyleGAN API"
 version = "1.0.0"
-description = "Simplified Web REST API of the StyleGAN"
+description = "A simple REST API for StyleGAN models, built with FastAPI"
 docs = true
 redoc = true
 lossy = false

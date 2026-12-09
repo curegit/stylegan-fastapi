@@ -7,7 +7,7 @@ lossy = false
 
 [server]
 gpu = false
-logger = "uvicorn"
+logger = "uvicorn.error"
 tmp_dir = "./run"
 
 [server.http]

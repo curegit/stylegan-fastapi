@@ -2,7 +2,7 @@
 
 A simple REST API for StyleGAN models, built with FastAPI
 
-This backend serves generator models trained with [Precure StyleGAN (PyTorch)](https://github.com/curegit/precure-stylegan-torch).
+This backend serves generator models trained with [Precure StyleGAN ADA (PyTorch)](https://github.com/curegit/precure-stylegan-torch).
 [StyleGAN Vue](https://github.com/curegit/stylegan-vue) is a sample frontend, which is [deployed here](https://stylegan.mermaid.blue/).
 You can try the [demo API](https://stylegan.mermaid.blue/api/docs) directly in Swagger UI.
 

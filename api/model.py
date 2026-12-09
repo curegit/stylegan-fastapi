@@ -40,7 +40,7 @@ class GeneratorModel:
         generator.to(device).eval().requires_grad_(False)
         self.device = device
         logger.info(f"Calculating the mean W for '{name}' ...")
-        self.mean_ws = [generator.calculate_mean_w(categories=[c]) for c in range(self.generator.categories)]
+        self.mean_ws = [generator.calculate_mean_w(categories=[c], n=30000) for c in range(self.generator.categories)]
         self.examples = [(lambda z, w, y, l: ModelImageExample(latent=z, style=w, data=y, label=l))(*self.generate_encoded()) for _ in range(3)]
 
     @torch.inference_mode()

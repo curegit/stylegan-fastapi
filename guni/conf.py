@@ -2,7 +2,7 @@ import os as _os
 
 daemon = False
 preload_app = True
-workers = _os.cpu_count() + 1
+workers = (_os.process_cpu_count() or _os.cpu_count() or 1) + 1
 worker_class = "asgi"
 worker_connections = 4
 timeout = 120

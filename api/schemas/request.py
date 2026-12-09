@@ -7,4 +7,4 @@ class GenerateRequestBody(BaseModel):
 
 
 class ReconstructionRequestBody(BaseModel):
-    styles: list[Base64] = Field(min_length=1, max_length=20, examples=[[next(base64_examples), next(base64_examples), next(base64_examples)]])
+    styles: list[Base64] = Field(min_length=1, max_length=50, examples=[[next(base64_examples), next(base64_examples), next(base64_examples)]])
